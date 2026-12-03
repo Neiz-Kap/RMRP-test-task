@@ -1,146 +1,131 @@
 /*
-Нужно создать двумерный массива 10х10 с случайными числами в интервале [-100..100]
-Вывести этот массив в консоль в читаемом виде
-В выведенном массиве:
-- Пометить строку с минимальным числом - звездочкой
-- В каждой строке вывести наименьшее положительное число
-- В каждой строке написать какое минимальное кол-во чисел необходимо заменить чтобы не встречалось 3 положительных или отрицательных числа подряд.
+Task (original statement, translated):
 
-По мимо правильности решения будет учитываться человекочитаемость и понятность выведенных данных.
-Платформа выполнения NodeJS. Не допускается использование сторонних библиотек.
+Create a 10x10 two-dimensional array of random numbers in the range [-100..100]
+and print it to the console in a readable form. In the printed array:
+- mark the row that contains the smallest number with an asterisk;
+- for every row print its smallest positive number;
+- for every row print the minimum number of elements that must be replaced so
+  that there are no 3 consecutive positive or 3 consecutive negative numbers.
+
+Besides correctness, readability of the output is evaluated.
+Runtime: Node.js. Third-party libraries are not allowed.
 */
 
-class ArrayHandler {
-  private readonly ROWS = 10
-  private readonly COLS = 10
+import { fileURLToPath } from "node:url"
 
-  private array: number[][] = []
-  private minValue: number = Infinity
-  private minValueRowIndex: number = Infinity
-  constructor() {
-    this.array = this.generateArray()
-    this.findGlobalMinimum()
-  }
+export const ROWS = 10
+export const COLS = 10
+export const MIN_VALUE = -100
+export const MAX_VALUE = 100
 
-  private getRandomValue(minNumber: number, maxValue: number) {
-    return Math.floor(Math.random() * (maxValue - minNumber + 1)) + minNumber
-  }
-
-  private generateArray(): number[][] {
-    const arr: number[][] = new Array(this.ROWS)
-
-    for (let i = 0; i < this.ROWS; i++) {
-      arr[i] = new Array(this.COLS)
-      for (let j = 0; j < this.COLS; j++) {
-        arr[i][j] = this.getRandomValue(-100, 100)
-      }
-    }
-
-    return arr
-  }
-
-  private findGlobalMinimum(): void {
-    for (let i = 0; i < this.ROWS; i++) {
-      for (let j = 0; j < this.COLS; j++) {
-        if (this.array[i][j] < this.minValue) {
-          this.minValue = this.array[i][j]
-          this.minValueRowIndex = i
-        }
-      }
-    }
-  }
-
-  private findMinPositiveInRow(row: number[]): number | null {
-    let minPositive = Infinity
-
-    for (const value of row) {
-      if (value > 0 && value < minPositive) {
-        minPositive = value
-      }
-    }
-
-    return minPositive !== Infinity ? minPositive : null
-  }
-
-  private calculateMinReplacementsForRow(row: number[]): number {
-    let replacements = 0
-    let currentSequenceLength = 1
-
-    for (let i = 1; i < row.length; i++) {
-      const currentSign = Math.sign(row[i])
-      const prevSign = Math.sign(row[i - 1])
-
-      if (currentSign === prevSign && currentSign !== 0) {
-        currentSequenceLength++
-        if (currentSequenceLength >= 3) {
-          replacements++
-          currentSequenceLength = 1
-        }
-      } else {
-        currentSequenceLength = 1
-      }
-    }
-
-    return replacements
-  }
-
-  public printArray(): void {
-    console.log(
-      "Двумерный массив 10x10 со случайными числами от -100 до 100:\n",
-    )
-
-    const minPositiveNumbers: (number | null)[] = []
-    const replacementsNeeded: number[] = []
-
-    // Вычисляем данные для каждой строки
-    for (let i = 0; i < this.ROWS; i++) {
-      minPositiveNumbers.push(this.findMinPositiveInRow(this.array[i]))
-      replacementsNeeded.push(
-        this.calculateMinReplacementsForRow(this.array[i]),
-      )
-    }
-
-    // Выводим массив с форматированием
-    for (let i = 0; i < this.ROWS; i++) {
-      const rowMarker = i === this.minValueRowIndex ? " *" : "  "
-      const rowValues = this.array[i]
-        .map((val) => val.toString().padStart(4))
-        .join(" ")
-
-      const minPositiveInfo =
-        minPositiveNumbers[i] !== null
-          ? `Наим. полож.: ${minPositiveNumbers[i]}`
-          : "Нет полож. чисел"
-
-      const replacementsInfo = `Замены: ${replacementsNeeded[i]}`
-
-      console.log(`Строка ${i}${rowMarker}: ${rowValues}`)
-      console.log(
-        `         ${minPositiveInfo.padEnd(20)} | ${replacementsInfo}`,
-      )
-
-      // Разделитель между строками для лучшей читаемости
-      if (i < this.ROWS - 1) {
-        console.log("         " + "-".repeat(60))
-      }
-    }
-  }
-
-  public getMinValueInfo(): { value: number; rowIndex: number } {
-    return {
-      value: this.minValue,
-      rowIndex: this.minValueRowIndex,
-    }
-  }
+export function randomInt(min: number, max: number): number {
+  return Math.floor(Math.random() * (max - min + 1)) + min
 }
 
-const arrayHandler = new ArrayHandler()
-arrayHandler.printArray()
+export function generateMatrix(
+  rows = ROWS,
+  cols = COLS,
+  random: (min: number, max: number) => number = randomInt,
+): number[][] {
+  return Array.from({ length: rows }, () =>
+    Array.from({ length: cols }, () => random(MIN_VALUE, MAX_VALUE)),
+  )
+}
 
-// Дополнительная информация для проверки
-const minInfo = arrayHandler.getMinValueInfo()
-console.log("=".repeat(70))
+/** Index of the first row that contains the global minimum. */
+export function findMinRowIndex(matrix: number[][]): number {
+  let minValue = Infinity
+  let minRow = -1
 
-console.log(`\nДополнительная информация:`)
-console.log(`Глобальное минимальное значение: ${minInfo.value}`)
-console.log(`Находится в строке: ${minInfo.rowIndex}`)
+  matrix.forEach((row, i) => {
+    for (const value of row) {
+      if (value < minValue) {
+        minValue = value
+        minRow = i
+      }
+    }
+  })
+
+  return minRow
+}
+
+/** Smallest strictly positive number in a row, or null if there is none. */
+export function findMinPositive(row: number[]): number | null {
+  let min = Infinity
+
+  for (const value of row) {
+    if (value > 0 && value < min) min = value
+  }
+
+  return min === Infinity ? null : min
+}
+
+/**
+ * Minimum number of replacements so that the row has no 3 consecutive
+ * elements of the same sign.
+ *
+ * Greedy, one pass: in a run of n equal-sign elements it is optimal to replace
+ * every third element, i.e. floor(n / 3) replacements. A replaced element gets
+ * the opposite sign, so it breaks the run and the count restarts after it.
+ * Zero is neither positive nor negative and always breaks a run.
+ */
+export function minReplacements(row: number[]): number {
+  let replacements = 0
+  let runLength = 0
+  let runSign = 0
+
+  for (const value of row) {
+    const sign = Math.sign(value)
+
+    if (sign === 0) {
+      runLength = 0
+      runSign = 0
+      continue
+    }
+
+    if (sign === runSign) {
+      runLength++
+    } else {
+      runSign = sign
+      runLength = 1
+    }
+
+    if (runLength === 3) {
+      replacements++
+      runLength = 0
+      runSign = 0
+    }
+  }
+
+  return replacements
+}
+
+export function formatMatrix(matrix: number[][]): string {
+  const minRow = findMinRowIndex(matrix)
+  const lines: string[] = []
+
+  matrix.forEach((row, i) => {
+    const marker = i === minRow ? "*" : " "
+    const values = row.map((v) => String(v).padStart(4)).join(" ")
+    const minPositive = findMinPositive(row)
+
+    lines.push(`Row ${i} ${marker}: ${values}`)
+    lines.push(
+      `         min positive: ${minPositive ?? "none"} | replacements: ${minReplacements(row)}`,
+    )
+  })
+
+  return lines.join("\n")
+}
+
+function main(): void {
+  const matrix = generateMatrix()
+  const minRow = findMinRowIndex(matrix)
+
+  console.log("10x10 matrix of random integers in [-100..100] (* marks the row with the minimum):\n")
+  console.log(formatMatrix(matrix))
+  console.log(`\nGlobal minimum ${Math.min(...matrix.flat())} is in row ${minRow}`)
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) main()

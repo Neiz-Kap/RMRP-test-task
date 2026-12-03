@@ -1,0 +1,12 @@
+{
+  "name": "rmrp-test-task",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Take-home task: 10x10 random matrix analysis in plain Node.js, zero dependencies",
+  "scripts": {
+    "start": "node RMRP_TestTask.ts",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=22.18" }
+}
